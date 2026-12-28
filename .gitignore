@@ -1,4 +1,4 @@
-.venv/
+.venv*/
 modelos/
 exemplo/
 *_cortes/
@@ -12,3 +12,5 @@ __pycache__/
 *.mp3
 *.wav
 .claude/settings.local.json
+videos/
+*-edicao/

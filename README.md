@@ -1,39 +1,64 @@
 # Dharmaedit
 
-Transforma gravações do Zoom sobre budismo Terra Pura e nianfo em cortes verticais para redes sociais.
+Ferramentas para difundir o Dharma em português, a partir de vídeos sobre budismo Terra Pura e nianfo. O projeto reúne duas **skills do Claude Code**, com objetivos diferentes e uma base em comum.
 
-O projeto é uma **skill do Claude Code** chamada `dharma-cortes`. O Claude lê a transcrição, escolhe os melhores momentos e escreve títulos, descrições e tags. Scripts locais transcrevem, enquadram, legendam e renderizam. O vídeo não sai do computador; o texto da transcrição é lido pelo Claude.
+| | `dharma-cortes` | `dharma-legendas` |
+|---|---|---|
+| Objetivo | Transformar uma sessão longa em vídeos curtos para redes sociais | Tornar uma palestra em mandarim compreensível para quem lê português |
+| Entrada | Gravação do Zoom, em português | Vídeo horizontal em mandarim, arquivo ou link do YouTube |
+| Quem fala | Um aprendiz do mestre Renshan | O próprio mestre Renshan, nos vídeos do canal dele |
+| Saída | Vários cortes verticais 9:16, com título, descrição e tags | O mesmo vídeo, inteiro, com legenda em português no topo |
+| Legenda | No idioma da fala, com a palavra falada em destaque | Tradução em amarelo; a legenda chinesa continua embaixo |
+| Trabalho do Claude | Escolher os trechos e escrever os textos | Revisar a transcrição e a tradução |
+| Você aprova | A lista de cortes | Uma prévia de 3 minutos |
+| Pasta de saída | `[vídeo]_cortes/` | `[vídeo]-edicao/` |
+
+**O que elas têm em comum**
+
+- Os mesmos utilitários de áudio, vídeo e fonte, que ficam em `dharma-cortes/scripts/`. A `dharma-legendas` depende dessa pasta.
+- O mesmo ambiente Python (`.venv`) e a mesma pasta de modelos (`modelos/`).
+- Os mesmos cuidados: fidelidade ao ensinamento, aprovação antes de gerar o resultado final e dúvidas sinalizadas para revisão humana.
+- O vídeo é processado no seu computador. O Claude recebe o texto e algumas imagens de conferência.
 
 > Documentação completa: [docs/DOCUMENTACAO.md](docs/DOCUMENTACAO.md)
 
-## O que ele faz
+## Índice
 
-- Transcreve a sessão inteira com Whisper.
-- Seleciona 10 momentos, ou a quantidade que você pedir, e aceita temas escolhidos por você.
-- Recorta em 9:16 (1080x1920), acompanhando o rosto com movimento suave.
-- Encontra a pessoa certa mesmo na galeria do Zoom.
-- Encurta silêncios e atenua respiros nas pausas.
-- Coloca legenda abaixo do rosto, com a palavra falada em amarelo.
-- Entrega, para cada corte, um vídeo e um texto com transcrição, título, descrição e tags.
+- [Uso rápido](#uso-rápido)
+- [Cortes para redes sociais](#cortes-para-redes-sociais)
+- [Legendas em português](#legendas-em-português)
+- [Instalação](#instalação)
+- [Bibliotecas e modelos](#bibliotecas-e-modelos)
+- [Como gravar no Zoom](#como-gravar-no-zoom)
+- [Regras do conteúdo](#regras-do-conteúdo)
+- [Situação](#situação)
 
 ## Uso rápido
 
-1. Coloque o vídeo nesta pasta.
-2. Abra o Claude Code aqui:
+Abra o Claude Code na pasta do projeto e peça em português. Ele escolhe a skill pelo pedido.
 
-   ```bash
-   cd ~/development/dharmaedit
-   claude
-   ```
+```bash
+cd ~/development/dharmaedit
+claude
+```
 
-3. Peça em português:
+> Faça os cortes do vídeo sessao.mp4
 
-   > Faça os cortes do vídeo sessao.mp4
+> Coloque legenda em português neste vídeo: https://www.youtube.com/watch?v=...
 
-4. A skill transcreve a sessão e manda a **lista de cortes**, com tema, minutagem, duração e motivo.
-5. Aprove ou peça mudanças. **Nenhum corte é feito antes da sua aprovação.**
+## Cortes para redes sociais
 
-   > Tira o 3, troca o 7 pela primeira reserva e pode fazer
+A skill `dharma-cortes`:
+
+- Transcreve a sessão inteira com Whisper.
+- Seleciona 10 momentos, ou a quantidade que você pedir, e aceita temas escolhidos por você.
+- Recorta em 1080x1920, acompanhando o rosto com movimento suave, e encontra a pessoa certa mesmo na galeria do Zoom.
+- Encurta silêncios e atenua respiros nas pausas.
+- Coloca legenda abaixo do rosto, com a palavra falada em amarelo.
+
+Ela manda primeiro a **lista de cortes**, com tema, minutagem, duração e motivo. **Nenhum corte é feito antes da sua aprovação.**
+
+> Tira o 3, troca o 7 pela primeira reserva e pode fazer
 
 Outros pedidos que funcionam:
 
@@ -50,8 +75,6 @@ Outros pedidos que funcionam:
 | Preparar a gravação | "Como devo gravar a próxima sessão?" |
 | Atualizar as regras das redes | "Atualize a pesquisa sobre as plataformas" |
 
-## Resultado
-
 Para `sessao.mp4`, é criada ao lado do vídeo:
 
 ```text
@@ -63,27 +86,108 @@ sessao_cortes/
 
 **Antes de publicar**, assista ao corte inteiro e leia "REVISAR ANTES DE PUBLICAR" no arquivo de texto.
 
+## Legendas em português
+
+A skill `dharma-legendas`:
+
+1. Baixa o vídeo, se você mandar um link.
+2. Transcreve o mandarim com o Qwen3-ASR e marca os tempos. Um OCR da legenda chinesa ajuda nas frases duvidosas.
+3. Faz um rascunho em português com o Qwen3.5 9B, no seu computador, usando um glossário budista.
+4. Passa o rascunho por uma revisão do Claude Sonnet, que corrige o mandarim e a tradução.
+5. Manda uma prévia de 3 minutos e a lista de dúvidas. **O vídeo inteiro só é gerado depois da sua aprovação.**
+
+Para `aula.mp4`, é criada ao lado do vídeo:
+
+```text
+aula-edicao/
+├── aula.pt-BR.mp4             vídeo legendado
+├── aula.previa.mp4            prévia
+├── aula.traducao-pt.txt       tradução, com minutagem (e .srt)
+├── aula.transcricao-zh.txt    transcrição em mandarim, com minutagem (e .srt)
+└── .trabalho/                 dados intermediários e imagens de conferência
+```
+
+Outros pedidos que funcionam:
+
+| Você quer | Peça assim |
+|---|---|
+| Corrigir uma legenda | "Aos 12:30, troque 'sândalo' por 'incenso de sândalo'" |
+| Fixar um termo | "Traduza sempre 法界 como reino do Dharma" |
+| Acertar a sincronia | "As legendas estão adiantadas, refaça os tempos" |
+
+**Antes de publicar**, confira as citações de sutras e confirme a autorização do canal original.
+
 ## Instalação
 
-Já está feita nesta máquina. Em outra, é preciso ter Linux, [uv](https://docs.astral.sh/uv/), ffmpeg com libass e um codificador H.264, a fonte Montserrat e o Claude Code. Copie a pasta do projeto sem `.venv` e rode:
+Testada no Fedora 45, sem placa de vídeo dedicada. Os detalhes, a verificação e os problemas comuns estão na [seção 23 da documentação](docs/DOCUMENTACAO.md#23-instalação-e-bibliotecas).
+
+| Requisito | `dharma-cortes` | `dharma-legendas` |
+|---|---|---|
+| Sistema | Linux | Linux de 64 bits (x86-64) |
+| Memória | Não medida | 16 GB; o tradutor usa perto de 9 GB |
+| Disco, sem os vídeos | cerca de 2,5 GB | mais 12 GB |
+| Placa NVIDIA | Opcional, acelera a transcrição | Não é usada na transcrição nem na tradução |
+
+**1. Programas do sistema.** No Fedora:
 
 ```bash
+sudo dnf install git curl uv ffmpeg-free libass openh264 mozilla-openh264 fontconfig julietaula-montserrat-fonts libgomp nodejs26-bin
+```
+
+No Debian ou Ubuntu (não testado), instale o [uv](https://docs.astral.sh/uv/getting-started/installation/) à parte:
+
+```bash
+sudo apt install git curl ffmpeg fontconfig fonts-montserrat libgomp1 nodejs
+```
+
+**2. Claude Code.** Siga as [instruções oficiais](https://code.claude.com/docs/en/setup) e entre com a sua conta.
+
+**3. Projeto e ambiente Python**, usados pelas duas skills:
+
+```bash
+git clone https://github.com/lissarubi/dharmaedit.git
+cd dharmaedit
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python -r .claude/skills/dharma-cortes/scripts/requirements.txt
 ```
 
-Com placa NVIDIA, instale também:
-
-```bash
-uv pip install --python .venv/bin/python -r .claude/skills/dharma-cortes/scripts/requirements-nvidia.txt
-```
-
-Se a pasta `modelos/` não tiver sido copiada, baixe o detector de rosto. O modelo do Whisper é baixado no primeiro uso.
+**4. Detector de rosto**, usado pelas duas skills:
 
 ```bash
 mkdir -p modelos
 curl -fL -o modelos/face_detection_yunet_2023mar.onnx https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx
 ```
+
+**5. Modelos da `dharma-legendas`.** Pule se for usar só os cortes. Baixa cerca de 11 GB, confere os arquivos principais e cria o ambiente `.venv-qwen`. Se for interrompido, rode de novo: ele continua de onde parou.
+
+```bash
+.venv/bin/python .claude/skills/dharma-legendas/scripts/instalar_modelos.py
+```
+
+**6. Placa NVIDIA**, só se houver:
+
+```bash
+uv pip install --python .venv/bin/python -r .claude/skills/dharma-cortes/scripts/requirements-nvidia.txt
+```
+
+O modelo do Whisper é baixado sozinho no primeiro uso. O `yt-dlp` e o OCR também: o `uv` os prepara quando a skill precisa.
+
+## Bibliotecas e modelos
+
+| Parte | O que usa | Skill |
+|---|---|---|
+| Transcrição em português | faster-whisper (Whisper `large-v3` ou `large-v3-turbo`) | cortes |
+| Transcrição em mandarim | Qwen3-ASR 1.7B, no llama.cpp; Whisper como reserva | legendas |
+| Tempo das palavras em mandarim | Qwen3-ForcedAligner 0.6B, com PyTorch e qwen-asr | legendas |
+| Leitura da legenda chinesa | RapidOCR | legendas |
+| Tradução | Qwen3.5 9B, no llama.cpp | legendas |
+| Revisão | Claude Sonnet, pelo agente `revisor-dharma` | legendas |
+| Download do YouTube | yt-dlp, com Node.js | legendas |
+| Detecção de rosto | YuNet, no OpenCV | as duas |
+| Áudio, vídeo e legenda | ffmpeg, libass e fonte Montserrat | as duas |
+| Cálculo e imagem | NumPy e Pillow | as duas |
+
+Versões, licenças, tamanhos e a pasta de cada um estão na [documentação](docs/DOCUMENTACAO.md#23-instalação-e-bibliotecas).
 
 ## Como gravar no Zoom
 
@@ -98,19 +202,22 @@ Guia completo: [gravacao.md](.claude/skills/dharma-cortes/references/gravacao.md
 
 ## Regras do conteúdo
 
-- Os ensinamentos são do mestre Renshan (仁山法师). Quem fala nos vídeos é um aprendiz dele, e as falas não são atribuídas ao mestre.
-- Sem recitação e sem voz ou imagem de participantes.
-- Sem link de convite nos posts.
-- Citações duvidosas são sinalizadas, nunca inventadas ou corrigidas pela skill.
+- Os ensinamentos são do mestre Renshan (仁山法师).
+- Nos cortes do Zoom, quem fala é um aprendiz dele, e as falas não são atribuídas ao mestre. Nos vídeos do canal [@MasterRenshan](https://www.youtube.com/@MasterRenshan), quem fala é o próprio mestre.
+- Nos cortes: sem recitação, sem voz ou imagem de participantes e sem link de convite nos posts.
+- Citações duvidosas são sinalizadas, nunca inventadas.
 
 ## Situação
 
-| Item | Situação em 2026-12-27 |
+| Item | Situação em 2026-12-28 |
 |---|---|
-| Webcam em português | Testado |
-| Galeria do Zoom simulada | Testado |
+| Cortes: webcam em português | Testado |
+| Cortes: galeria do Zoom simulada | Testado |
+| Cortes: gravação real do Zoom | Ainda não testado |
+| Legendas: trecho de 10 minutos, do vídeo à legenda montada | Testado |
+| Legendas: aula de 1 hora com o fluxo atual | Em teste |
+| Legendas: revisão com o Claude Sonnet | Ainda não testada |
 | Processamento só com CPU | Testado |
-| Gravação real do Zoom | Ainda não testado |
 | Placa NVIDIA | Ainda não testado |
 
 ## Créditos do vídeo de teste
@@ -119,4 +226,4 @@ Os cortes de teste ficam na pasta local `exemplo/`, fora do repositório. Foram 
 
 ## Licença
 
-O código e a documentação usam a [GNU GPL v3](LICENSE). Vídeos, transcrições e cortes das sessões não fazem parte do repositório.
+O código e a documentação usam a [GNU GPL v3](LICENSE). Os modelos e bibliotecas têm licenças próprias, listadas na documentação. Vídeos, transcrições, cortes e legendas não fazem parte do repositório.

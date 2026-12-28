@@ -1,6 +1,6 @@
 # Documentação do Dharmaedit
 
-Atualizada em 2026-12-27. Este documento serve a pessoas e a agentes de IA. Para começar a usar, leia o [README](../README.md).
+Atualizada em 2026-12-28. Este documento serve a pessoas e a agentes de IA. Para começar a usar, leia o [README](../README.md).
 
 ## Índice
 
@@ -25,28 +25,47 @@ Atualizada em 2026-12-27. Este documento serve a pessoas e a agentes de IA. Para
 19. [Decisões do projeto](#19-decisões-do-projeto)
 20. [Manutenção](#20-manutenção)
 21. [Glossário](#21-glossário)
+22. [Legendas de vídeos em mandarim](#22-legendas-de-vídeos-em-mandarim)
+23. [Instalação e bibliotecas](#23-instalação-e-bibliotecas)
+
+As seções 1 a 3 e 23 valem para as duas skills. As seções 4 a 21 tratam da `dharma-cortes`, salvo indicação. A `dharma-legendas` está na seção 22.
 
 ## 1. Resumo
 
-| Campo | Valor |
-|---|---|
-| Objetivo | Difundir o Dharma e aproximar pessoas de um grupo de praticantes de nianfo |
-| Entrada | Gravação do Zoom em 16:9, em português |
-| Saída | Cortes MP4 em 1080x1920 e um texto por corte |
-| Quantidade padrão | 10 cortes |
-| Interface | Skill `dharma-cortes` do Claude Code |
-| Papel do Claude | Ler, selecionar, corrigir termos, escrever os textos e conferir |
-| Papel dos scripts | Transcrever, detectar rosto, cortar, legendar e renderizar |
-| Linguagem | Python 3.12 e ffmpeg |
-| Dados | O vídeo é processado localmente; o texto da transcrição e as imagens de conferência são lidos pelo Claude |
+O projeto tem duas skills do Claude Code. O objetivo geral é o mesmo, difundir o Dharma em português e aproximar pessoas do nianfo, mas cada uma resolve um problema diferente.
 
-Princípio central: **alcance serve ao Dharma**. Um corte popular que distorce o ensinamento é um corte ruim.
+| Campo | `dharma-cortes` | `dharma-legendas` |
+|---|---|---|
+| Problema | Sessões longas não circulam nas redes | Palestras em mandarim não são entendidas por quem lê português |
+| Entrada | Gravação do Zoom em 16:9, em português | Vídeo horizontal em mandarim, com legenda chinesa embaixo |
+| Saída | Cortes em 1080x1920 e um texto por corte; 10 por padrão | Vídeo inteiro legendado, transcrição e tradução |
+| Papel do Claude | Selecionar, corrigir termos, escrever os textos e conferir | Revisar mandarim e tradução, e conferir |
+| Papel dos scripts | Transcrever, detectar rosto, cortar, legendar e renderizar | Transcrever, traduzir o rascunho, sincronizar e renderizar |
+| Modelos locais | Whisper e YuNet | Qwen3-ASR, alinhador, Qwen3.5 9B e YuNet; Whisper de reserva |
+| Aprovação | Lista de cortes | Prévia de 3 minutos |
+| Detalhes | Seções 4 a 20 | Seção 22 |
+
+Linguagem: Python 3.12 e ffmpeg. O vídeo é processado localmente. O Claude lê o texto das transcrições e traduções e as imagens de conferência.
+
+### O que as skills compartilham
+
+| Recurso | Uso |
+|---|---|
+| `dharma-cortes/scripts/audio.py` | Extrair e ler o áudio (`extrair`, `ler_audio`) |
+| `dharma-cortes/scripts/comum.py` | Dados do vídeo, pasta de modelos, execução de programas, CUDA |
+| `dharma-cortes/scripts/legenda.py` | Fonte, formato de tempo e palavras que não devem terminar uma linha |
+| `.venv/` | Ambiente Python principal |
+| `modelos/` | Detector de rosto e Whisper |
+
+A dependência tem uma só direção: a `dharma-legendas` usa scripts da `dharma-cortes`, e não o contrário. **Mudanças nesses três arquivos afetam as duas skills** e pedem teste em ambas. A `dharma-legendas` não funciona se a pasta `dharma-cortes` for removida.
+
+Princípio central: **alcance serve ao Dharma**. Um corte popular que distorce o ensinamento é um corte ruim, e uma legenda bonita que muda o sentido é uma legenda ruim.
 
 ## 2. Regras que não podem ser quebradas
 
 **Conteúdo**
 
-1. Não atribuir ao mestre Renshan as falas do vídeo. Quem fala é um aprendiz dele.
+1. Nas gravações do Zoom, não atribuir as falas ao mestre Renshan: quem fala é um aprendiz dele. Nos vídeos do canal @MasterRenshan, quem fala é o próprio mestre.
 2. Não incluir recitação. Mencionar ou explicar o nianfo durante a fala é permitido.
 3. Não incluir voz, imagem, nome ou relato de participantes.
 4. Não corrigir a doutrina: sinalizar para revisão humana.
@@ -61,7 +80,7 @@ Princípio central: **alcance serve ao Dharma**. Um corte popular que distorce o
 2. Não escrever comentários dentro do código.
 3. Fazer commit e push somente quando o usuário pedir.
 4. Não sobrescrever cortes prontos sem intenção: usar `--refazer`.
-5. Não renderizar antes de o usuário aprovar a lista de cortes.
+5. Não renderizar antes de o usuário aprovar a lista de cortes ou, nas legendas, a prévia.
 
 **Ordem em caso de conflito:** pedido atual do usuário; fidelidade ao Dharma e consentimento; `aprendizados.md`; demais referências.
 
@@ -73,13 +92,18 @@ dharmaedit/
 ├── docs/DOCUMENTACAO.md
 ├── LICENSE                           GNU GPL v3
 ├── exemplo/                          cortes de teste, fora do git
-├── modelos/                          Whisper e detector de rosto, fora do git
+├── modelos/                          Whisper, Qwen e detector de rosto, fora do git
 ├── .venv/                            ambiente Python, fora do git
-└── .claude/skills/dharma-cortes/
-    ├── SKILL.md                      instruções que o Claude segue
-    ├── references/                   base de conhecimento
-    └── scripts/                      processamento
+├── .venv-qwen/                       ambiente do alinhador do Qwen, fora do git
+├── videos/                           vídeos baixados e legendas, fora do git
+└── .claude/
+    ├── agents/                       revisor-dharma
+    └── skills/
+        ├── dharma-cortes/            cortes verticais do Zoom
+        └── dharma-legendas/          legendas de vídeos em mandarim
 ```
+
+Cada skill tem `SKILL.md` (instruções), `references/` (conhecimento) e `scripts/` (processamento). As tabelas abaixo são da `dharma-cortes`.
 
 | Referência | Conteúdo | Quando é lida |
 |---|---|---|
@@ -327,7 +351,7 @@ O projeto **não publica** nas redes. A publicação é manual.
 - A pasta `.trabalho/` contém a sessão inteira em áudio e texto. Não compartilhar e apagar quando não for mais necessária.
 - Trechos de transcrição e nomes não devem ser usados em buscas na internet.
 
-**Repositório público.** O `.gitignore` exclui vídeos, áudios e as pastas `*_cortes/`. O arquivo `aprendizados.md` é versionado: não registrar nele nomes, relatos ou trechos de sessões.
+**Repositório público.** O `.gitignore` exclui vídeos, áudios, modelos, a pasta `videos/` e as pastas `*_cortes/` e `*-edicao/`. O arquivo `aprendizados.md` é versionado: não registrar nele nomes, relatos ou trechos de sessões.
 
 Isto não é parecer jurídico.
 
@@ -414,6 +438,10 @@ Em 2026-12-27, com um vídeo público de webcam em português:
 | Sem recitação nos cortes | Decisão do usuário |
 | Temas pedidos junto com os automáticos | O usuário conhece os assuntos que quer divulgar |
 | Lista aprovada antes de renderizar | O usuário decide o que será cortado, sem gastar processamento à toa |
+| Duas skills, com utilitários em comum | Objetivos e fluxos diferentes; áudio, vídeo e fonte são iguais |
+| Legendas: áudio como fonte e OCR só nas dúvidas | Decisão do usuário |
+| Legendas: tradução local, sem serviço online | Decisão do usuário; sem limite diário, e o texto não vai a um serviço de tradução |
+| Legendas: uma só revisão, com Claude Sonnet | Decisão do usuário, para gastar menos tokens |
 
 ## 20. Manutenção
 
@@ -425,6 +453,11 @@ Em 2026-12-27, com um vídeo público de webcam em português:
 | Critérios de escolha | `selecao.md` e seção 7 |
 | Novo termo budista | `glossario.txt` e `dharma.md` |
 | Preferência do usuário | `aprendizados.md` |
+| Legendas: tradução de um termo | `glossario-pt.txt` e `traducao.md` |
+| Legendas: termo mal transcrito | `glossario-zh.txt` e a lista de homófonos em `traducao.md` |
+| Legendas: aparência e tempos | `legendar.py` e seção 22 |
+| Legendas: critérios de revisão | `.claude/agents/revisor-dharma.md` |
+| Legendas: modelos | `instalar_modelos.py`, `qwen.py`, `traduzir.py` e seção 23 |
 
 Depois de alterar um script: gerar um corte com `--somente 1 --refazer`, conferir a imagem e assistir com som. Para alterações de áudio ou legenda, conferir também o sincronismo.
 
@@ -444,3 +477,179 @@ Depois de alterar um script: gerar um corte com `--somente 1 --refazer`, conferi
 | ASS | Formato de legenda com cores e posição |
 | LUFS | Medida de volume percebido |
 | APU | Processador com vídeo integrado |
+
+## 22. Legendas de vídeos em mandarim
+
+A skill `dharma-legendas` traduz vídeos horizontais falados em mandarim e põe a legenda em português no topo, em amarelo, sem cobrir a legenda chinesa de baixo.
+
+```text
+link → download → Qwen3-ASR → alinhador → OCR das dúvidas → Qwen3.5 9B → revisor → prévia → APROVAÇÃO → vídeo
+       script     script      script      script            script            Sonnet    script   usuário     script
+```
+
+| Parte | Escolha | Motivo |
+|---|---|---|
+| Transcrição | Qwen3-ASR 1.7B, no `llama.cpp` | Menor erro no teste |
+| Tempos | Qwen3-ForcedAligner 0.6B | 99% dos começos a até 0,5 s da legenda chinesa |
+| Reserva | Whisper `large-v3-turbo` com glossário | Usado se o Qwen não estiver instalado |
+| OCR da legenda chinesa | RapidOCR, só nas frases duvidosas | O usuário quer o áudio como fonte principal |
+| Tradução | Qwen3.5 9B, no `llama.cpp`, com glossário e frases vizinhas | Decisão do usuário: roda no computador e gasta menos tokens |
+| Tamanho | O script detecta o excesso e pede ao modelo uma versão mais curta | Evita gastar tokens do Claude com isso |
+| Revisão | Agente `revisor-dharma`, com Sonnet, em uma passada | O rascunho automático erra termos budistas e perde o contexto |
+| Legenda | 2 linhas de 42 caracteres, 17 por segundo, Montserrat 72 em `#FFE500` | Limites de tamanho e leitura da Netflix para português do Brasil |
+
+| Script | Responsabilidade |
+|---|---|
+| `instalar_modelos.py` | Baixa os modelos Qwen, o alinhador e o `llama.cpp`, com soma de verificação |
+| `baixar.py` | Baixa do YouTube em até 1080p, com yt-dlp |
+| `transcrever.py` | Transcreve e separa em frases com tempo; `--so-tempos` refaz só os tempos |
+| `qwen.py`, `alinhar.py` | Comunicação com o Qwen e com o alinhador, que roda na `.venv-qwen` |
+| `conferir.py` | Lê a legenda chinesa gravada nas frases duvidosas |
+| `servidor.py` | Inicia e encerra o `llama.cpp` |
+| `traduzir.py` | Agrupa as frases, traduz, encurta e gera o rascunho para revisão |
+| `legendar.py` | Aplica a revisão, calcula os tempos, valida e gera SRT, TXT e ASS |
+| `renderizar.py` | Gera a prévia ou o vídeo final e confere a posição |
+| `base.py` | Caminhos, leitura e gravação de arquivos |
+
+Usa também `audio.py`, `comum.py` e `legenda.py` da `dharma-cortes`, como explica a [seção 1](#o-que-as-skills-compartilham).
+
+| Referência | Conteúdo |
+|---|---|
+| `traducao.md` | Princípios, tamanho, citações, glossário e homófonos, para o revisor |
+| `glossario-pt.txt` | Termos no formato `chinês=português`, enviados ao tradutor |
+| `glossario-zh.txt` | Termos em mandarim, enviados à transcrição |
+
+**Comandos**, para uso manual a partir da raiz:
+
+```bash
+P=.venv/bin/python
+S=.claude/skills/dharma-legendas/scripts
+$P $S/baixar.py LINK
+$P $S/transcrever.py VIDEO
+uv run --no-project --python 3.12 --with rapidocr --with onnxruntime $S/conferir.py VIDEO
+$P $S/traduzir.py VIDEO
+```
+
+Neste ponto, o agente `revisor-dharma` revisa cada `rascunho-NN.txt`. Depois:
+
+```bash
+$P $S/legendar.py VIDEO
+$P $S/renderizar.py VIDEO --previa 600 180
+$P $S/renderizar.py VIDEO
+```
+
+| Opção | Efeito |
+|---|---|
+| `transcrever.py --motor qwen\|whisper` | Escolhe o modelo de transcrição |
+| `transcrever.py --so-tempos` | Refaz só os tempos, mantendo texto e tradução |
+| `transcrever.py --refazer` | Transcreve de novo e guarda as revisões antigas em `.trabalho/anterior-*` |
+| `conferir.py --ids 12 40` | Lê a legenda chinesa dessas frases |
+| `conferir.py --topo 860 --altura 150` | Faixa da legenda chinesa, em pixels de 1080p |
+| `traduzir.py --refazer` | Traduz só o que falta ou mudou no mandarim |
+| `renderizar.py --previa INICIO DURACAO` | Gera um trecho, em segundos |
+| `renderizar.py --refazer` | Substitui o vídeo final |
+
+**Tempo medido** em um Ryzen 5 5600G, sem GPU dedicada, para 10 minutos de vídeo: transcrição em 3min40 e tradução em 14min20. Por proporção, 1 hora levaria perto de 22 minutos e 1h25; isso é estimativa.
+
+**Saída:** a pasta `[vídeo]-edicao/`, ao lado do vídeo, guarda a transcrição (`.transcricao-zh.txt` e `.srt`), a tradução (`.traducao-pt.txt` e `.srt`) e o vídeo final (`.pt-BR.mp4`). Em `.trabalho/` ficam:
+
+| Arquivo | Conteúdo |
+|---|---|
+| `frases.json` | Frases transcritas: `id`, `i`, `f`, `zh` e `conf` |
+| `ocr.json`, `correcoes.json` | Leitura do OCR e mandarim corrigido, por `id` |
+| `traducoes.json` | Memória do tradutor, para continuar de onde parou |
+| `encurtadas.json` | Limite, tradução original e versão encurtada |
+| `rascunho-NN.txt` | Mandarim e rascunho, para o revisor |
+| `lotes/lote-NN.json` | Rascunho por entrada: `ids` das frases e texto `pt` |
+| `revisao/lote-NN.json` | Só o que o revisor mudou, em `zh` e `pt` |
+| `relatorio.json` | Erros, que impedem o vídeo final, e avisos |
+
+As comparações entre modelos estão no fim do `SKILL.md`.
+
+**Limitações:** o tradutor usa perto de 9 GB de memória; citações de sutras e mestres exigem revisão humana; vídeos com outra posição de legenda pedem ajuste de `--topo` e `--altura` no OCR; autorização para republicar vídeos de terceiros é responsabilidade de quem publica.
+
+## 23. Instalação e bibliotecas
+
+O passo a passo está no [README](../README.md#instalação). Esta seção detalha o que é instalado, onde fica e como conferir.
+
+### Programas do sistema
+
+| Programa | Para quê | Pacote no Fedora | Versão testada |
+|---|---|---|---|
+| uv | Cria os ambientes Python e baixa o Python 3.12 | `uv` | 0.13.14 |
+| ffmpeg e ffprobe | Ler, cortar, legendar e codificar | `ffmpeg-free` | 9.0.3 |
+| libass | Desenhar a legenda; o ffmpeg precisa do filtro `ass` | `libass` | 0.17.4 |
+| Codificador H.264 | Gerar o MP4: `h264_nvenc`, `libx264` ou `libopenh264` | `openh264`, `mozilla-openh264` | 2.6.0 |
+| fontconfig | Localizar a fonte, com `fc-match` | `fontconfig` | 2.18.4 |
+| Montserrat | Fonte das legendas | `julietaula-montserrat-fonts` | 9.000 |
+| libgomp | Usada pelo llama.cpp | `libgomp` | 16.2.1 |
+| curl | Baixar os modelos | `curl` | 8.21.0 |
+| Node.js | Exigido pelo yt-dlp para o YouTube | `nodejs26-bin` | 26.12.1 |
+| Claude Code | Executa as skills | [instalação oficial](https://code.claude.com/docs/en/setup) | - |
+
+### Ambientes Python
+
+Há dois ambientes porque o alinhador do Qwen exige versões próprias do PyTorch e do transformers.
+
+| Ambiente | Biblioteca | Versão testada | Para quê | Licença |
+|---|---|---|---|---|
+| `.venv` | faster-whisper | 1.2.1 | Whisper e detecção de voz | MIT |
+| `.venv` | ctranslate2 | 4.9.5 | Execução do Whisper | MIT |
+| `.venv` | onnxruntime | 1.32.0 | Detecção de voz (Silero) | MIT |
+| `.venv` | opencv-python-headless | 5.1.0.95 | Rosto e imagem | Apache 2.0 |
+| `.venv` | numpy | 2.5.5 | Áudio e imagem | BSD e outras |
+| `.venv` | pillow | 13.0.0 | Medir o texto da legenda | MIT-CMU |
+| `.venv-qwen` | torch | 2.16.0, CPU | Execução do alinhador | BSD, Apache 2.0 e outras |
+| `.venv-qwen` | torchaudio | 2.11.1, CPU | Exigido pelo alinhador | BSD |
+| `.venv-qwen` | qwen-asr | 0.0.6 | Alinhador do Qwen | Apache 2.0 |
+| `.venv-qwen` | transformers | 4.57.6 | Exigido pelo qwen-asr | Apache 2.0 |
+| Temporário | rapidocr | 3.10.1 | Ler a legenda chinesa | Apache 2.0 |
+| Temporário | yt-dlp | 2026.12.12 | Baixar do YouTube | Unlicense |
+
+"Temporário" indica que o `uv` prepara a ferramenta quando ela é chamada, em cache próprio, sem mexer nos ambientes do projeto. Nesses dois casos, a versão usada é a mais recente disponível; a tabela mostra a de 2026-12-28.
+
+Os utilitários da `dharma-legendas` não têm `requirements.txt` próprio: usam o da `dharma-cortes`, e o `instalar_modelos.py` cuida do `.venv-qwen`.
+
+### Modelos
+
+| Modelo | Pasta | Tamanho | Origem | Licença |
+|---|---|---|---|---|
+| YuNet | `modelos/face_detection_yunet_2023mar.onnx` | 228 KB | [opencv_zoo](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) | MIT |
+| Whisper large-v3-turbo, sem NVIDIA | `modelos/whisper/` | 1,6 GB | [Hugging Face](https://huggingface.co/dropbox-dash/faster-whisper-large-v3-turbo) | MIT |
+| Whisper large-v3, com NVIDIA | `modelos/whisper/` | não medido | [Hugging Face](https://huggingface.co/Systran/faster-whisper-large-v3) | MIT |
+| Qwen3-ASR 1.7B Q8 e projetor | `modelos/qwen/` | 2,7 GB | [Hugging Face](https://huggingface.co/ggml-org/Qwen3-ASR-1.7B-GGUF) | Apache 2.0 |
+| Qwen3-ForcedAligner 0.6B | `modelos/qwen/alinhador/` | 1,8 GB | [Hugging Face](https://huggingface.co/Qwen/Qwen3-ForcedAligner-0.6B) | Apache 2.0 |
+| Qwen3.5 9B Q4_K_M | `modelos/traducao/` | 5,3 GB | [Hugging Face](https://huggingface.co/unsloth/Qwen3.5-9B-GGUF) | Apache 2.0 |
+| llama.cpp b13759, para CPU | `modelos/llama/b13759/` | 61 MB | [GitHub](https://github.com/ggml-org/llama.cpp/releases/tag/b13759) | MIT |
+
+O `instalar_modelos.py` confere a soma SHA-256 dos quatro arquivos de modelo do Qwen e do pacote do llama.cpp, e recusa arquivos diferentes. Ele não instala o YuNet nem o Whisper.
+
+`modelos/`, `.venv/` e `.venv-qwen/` ficam fora do git. Ao trocar de máquina, `modelos/` pode ser copiada; os ambientes devem ser recriados. A variável `DHARMA_CORTES_DIR` muda a raiz do YuNet e do Whisper, mas não a dos modelos Qwen.
+
+### Conferir a instalação
+
+```bash
+ffmpeg -hide_banner -filters | grep ' ass '
+ffmpeg -hide_banner -encoders | grep -E 'h264_nvenc|libx264|libopenh264'
+fc-match Montserrat:bold
+.venv/bin/python -c "import faster_whisper, cv2, PIL, numpy; print('Python pronto')"
+ls -l modelos/face_detection_yunet_2023mar.onnx
+.venv/bin/python .claude/skills/dharma-legendas/scripts/instalar_modelos.py
+```
+
+O esperado: o filtro `ass` aparece; há pelo menos um codificador; a fonte respondida é Montserrat; e o último comando termina com "Modelos prontos". Com tudo instalado, ele não baixa os modelos de novo.
+
+### Problemas de instalação
+
+| Problema | O que fazer |
+|---|---|
+| Download interrompido ou erro 429 | Esperar e rodar `instalar_modelos.py` de novo; ele continua de onde parou |
+| "Arquivo corrompido ou alterado" | Rodar de novo; se repetir, o arquivo mudou na origem e a soma precisa ser revista |
+| Legenda com outra fonte | Instalar a Montserrat e rodar `fc-cache -f` |
+| "O servidor do modelo parou" | Ler `.trabalho/qwen.log` ou `.trabalho/traducao.log`; a causa provável é falta de memória |
+| Computador muito lento na tradução | Fechar programas: o tradutor precisa de perto de 9 GB livres |
+| Download do YouTube falha | Conferir `node --version` e atualizar com `uvx --refresh --from "yt-dlp[default]" yt-dlp --version` |
+
+### Remover
+
+Apagar `.venv/`, `.venv-qwen/` e `modelos/` libera todo o espaço da instalação. Os vídeos ficam em `videos/` e nas pastas `*_cortes/` e `*-edicao/`.

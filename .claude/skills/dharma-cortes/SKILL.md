@@ -40,6 +40,8 @@ uv pip install --python .venv/bin/python -r .claude/skills/dharma-cortes/scripts
 
 Em máquina com NVIDIA, instalar também `requirements-nvidia.txt`. O modelo do Whisper é baixado no primeiro uso. O detector de rosto é `modelos/face_detection_yunet_2023mar.onnx`, do repositório opencv_zoo. A variável `DHARMA_CORTES_DIR` aponta para outra raiz.
 
+A skill `dharma-legendas` importa `audio.py`, `comum.py` e `legenda.py` desta pasta. Ao mudar um deles, testar as duas skills. Para vídeos em mandarim que precisam de tradução, usar `dharma-legendas`.
+
 ## Fluxo
 
 Quantidade padrão: 10 cortes. Usar outro número se o usuário pedir.
