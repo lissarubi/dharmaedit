@@ -87,3 +87,7 @@ Grafias fixas: Dharma, Sangha, Amitabha, nianfo, bodisatva. O contexto pode pedi
 | 性德 (virtude da natureza própria) | 信德 |
 | 炉香乍爇 | 炉香乍日, 炉香乍热 |
 | 依文解义 | 一文解义 |
+| 妙香 (perfume maravilhoso) | 妙相 |
+| 寓言 (fábula) | 预言 (profecia) |
+| 身语意三业 | 生于一山叶 |
+| 手心出汗 | 首先出汗 |

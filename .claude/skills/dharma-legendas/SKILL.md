@@ -122,4 +122,14 @@ Revisão do mesmo trecho, com 160 legendas, feita com o Opus, antes da troca par
 
 A economia vem quase toda da passada única: o fluxo antigo, com tradutor e dois revisores, gastou 195 mil tokens de saída em 1 hora de aula. O rascunho melhor reduz pouco, porque o revisor também reescreve por fluência.
 
+Aula inteira de 1 hora com o fluxo atual (Qwen3.5 9B e uma revisão do Sonnet), medida em 2026-12-28, em 6 lotes e 881 entradas:
+
+| Tokens do revisor | 1 hora de aula |
+|---|---|
+| Saída | 50 mil |
+| Entrada nova | 154 mil |
+| Entrada relida do cache | 376 mil |
+
+O revisor mudou 697 das 881 entradas. Ele não percebeu seis erros de audição confirmados depois na legenda chinesa, como 寓言 ouvido como 预言. O Qwen deu confiança de 0,95 ou mais a alguns deles: confiança alta não garante o texto certo.
+
 Trocar de modelo só com um teste igual.
