@@ -1,24 +1,22 @@
 # Dharmaedit
 
-Ferramentas para difundir o Dharma em português, a partir de vídeos sobre budismo Terra Pura e nianfo. O projeto reúne duas **skills do Claude Code**, com objetivos diferentes e uma base em comum.
+Ferramentas para difundir o Dharma em português, a partir de vídeos e livros sobre budismo Terra Pura e nianfo. O projeto reúne três **skills do Claude Code**, escolhidas pelo que você pede.
 
-| | `dharma-cortes` | `dharma-legendas` |
-|---|---|---|
-| Objetivo | Transformar uma sessão longa em vídeos curtos para redes sociais | Tornar uma palestra em mandarim compreensível para quem lê português |
-| Entrada | Gravação do Zoom, em português | Vídeo horizontal em mandarim, arquivo ou link do YouTube |
-| Quem fala | Um aprendiz do mestre Renshan | O próprio mestre Renshan, nos vídeos do canal dele |
-| Saída | Vários cortes verticais 9:16, com título, descrição e tags | O mesmo vídeo, inteiro, com legenda em português no topo |
-| Legenda | No idioma da fala, com a palavra falada em destaque | Tradução em amarelo; a legenda chinesa continua embaixo |
-| Trabalho do Claude | Escolher os trechos e escrever os textos | Revisar a transcrição e a tradução |
-| Você aprova | A lista de cortes | Uma prévia de 3 minutos |
-| Pasta de saída | `[vídeo]_cortes/` | `[vídeo]-edicao/` |
+| | `dharma-cortes` | `dharma-legendas` | `dharma-livros` |
+|---|---|---|---|
+| Objetivo | Transformar uma sessão longa em vídeos curtos | Legendar em português uma palestra em mandarim | Traduzir livros em PDF para o português |
+| Entrada | Gravação do Zoom, em português | Vídeo horizontal em mandarim, arquivo ou link do YouTube | PDF em inglês ou mandarim, com texto ou escaneado |
+| Saída | Cortes verticais 9:16, com título, descrição e tags | O vídeo inteiro, com legenda no topo | PDF, texto em português e versão bilíngue |
+| Trabalho local | Transcrição, enquadramento e legenda | Transcrição, rascunho e legenda | Leitura, OCR, rascunho e montagem |
+| Trabalho do Claude | Escolher os trechos e escrever os textos | Revisar transcrição e tradução | Revisar a tradução, quando você pede |
+| Você aprova | A lista de cortes | Uma prévia de 3 minutos | O início da revisão |
+| Pasta de saída | `[vídeo]_cortes/` | `[vídeo]-edicao/` | `[livro]-traducao/` |
 
 **O que elas têm em comum**
 
-- Os mesmos utilitários de áudio, vídeo e fonte, que ficam em `dharma-cortes/scripts/`. A `dharma-legendas` depende dessa pasta.
-- O mesmo ambiente Python (`.venv`) e a mesma pasta de modelos (`modelos/`).
-- Os mesmos cuidados: fidelidade ao ensinamento, aprovação antes de gerar o resultado final e dúvidas sinalizadas para revisão humana.
-- O vídeo é processado no seu computador. O Claude recebe o texto e algumas imagens de conferência.
+- Os mesmos cuidados: fidelidade ao ensinamento, aprovação antes das etapas caras ou finais e dúvidas sinalizadas para revisão humana.
+- Vídeos, áudios e PDFs são processados no seu computador. O Claude recebe o texto e algumas imagens de conferência.
+- A `dharma-legendas` usa utilitários da `dharma-cortes`, e a `dharma-livros` usa o tradutor local da `dharma-legendas`.
 
 > Documentação completa: [docs/DOCUMENTACAO.md](docs/DOCUMENTACAO.md)
 
@@ -27,6 +25,7 @@ Ferramentas para difundir o Dharma em português, a partir de vídeos sobre budi
 - [Uso rápido](#uso-rápido)
 - [Cortes para redes sociais](#cortes-para-redes-sociais)
 - [Legendas em português](#legendas-em-português)
+- [Livros em português](#livros-em-português)
 - [Instalação](#instalação)
 - [Bibliotecas e modelos](#bibliotecas-e-modelos)
 - [Como gravar no Zoom](#como-gravar-no-zoom)
@@ -45,6 +44,8 @@ claude
 > Faça os cortes do vídeo sessao.mp4
 
 > Coloque legenda em português neste vídeo: https://www.youtube.com/watch?v=...
+
+> Traduza o livro livros/comentario.pdf
 
 ## Cortes para redes sociais
 
@@ -117,7 +118,51 @@ Outros pedidos que funcionam:
 
 **Antes de publicar**, confira as citações de sutras e confirme a autorização do canal original.
 
+## Livros em português
+
+A skill `dharma-livros` traduz PDFs em inglês ou mandarim.
+
+1. Copia os caracteres do PDF, quando o texto é bom, ou lê com OCR, quando o livro é escaneado.
+2. Faz um rascunho com o Qwen3.5 9B, no seu computador, e monta o PDF.
+3. Para e avisa, com o custo estimado. **A revisão com o Claude Sonnet só começa quando você pedir**, porque gasta tokens (perto de 2 tokens por caractere).
+4. Depois da revisão, confere o texto, monta de novo e lista as dúvidas.
+
+| Livro | PDF que você recebe |
+|---|---|
+| Inglês | Réplica do original: mesmas páginas, imagens, cores e fontes iguais ou parecidas |
+| Mandarim | Livro novo, com capa, sumário, frases do sutra em destaque e índice (Typst) |
+
+Para `livro.pdf`, é criada ao lado dele:
+
+```text
+livro-traducao/
+├── Título-em-Português.pdf    PDF final
+├── livro-pt.md                texto em português
+├── livro-bilingue.md          original e tradução, parágrafo a parágrafo
+├── revisao-duvidas.md         o que precisa de conferência humana
+└── .trabalho/                 dados intermediários e correções
+```
+
+| Você quer | Peça assim |
+|---|---|
+| Vários livros | "Traduza todos os livros da pasta livros" |
+| Saber quanto falta | "Como está a fila dos livros?" |
+| Revisar | "Revise o livro X" |
+| Corrigir um trecho | "Na página 12, troque 'Honrado pelo Mundo' por 'Tathagata'" |
+| Mudar um termo no livro todo | "Troque 'morada' por 'nível' quando falar dos estágios do Bodhisattva" |
+| Forçar o OCR | "Use OCR neste livro" |
+
+**Tempo:** sem placa de vídeo, cerca de 1 hora para cada 70 mil caracteres em inglês. A tradução é salva a cada parágrafo e pode ser interrompida.
+
+**Obras citadas:** o título só fica em português quando existe uma edição gratuita, publicada por instituição ou grupo de tradutores. Os demais ficam em inglês.
+
+Os livros ficam em `livros/`, fora do repositório. Tradução de livro com direitos autorais serve para estudo próprio: peça autorização antes de distribuir.
+
+Como funciona por dentro: [seção 24 da documentação](docs/DOCUMENTACAO.md#24-tradução-de-livros).
+
 ## Instalação
+
+A `dharma-livros` precisa dos passos 1, 2 e 5: usa o `uv`, o Claude Code e o tradutor da `dharma-legendas`. As bibliotecas de PDF, OCR e Typst são preparadas pelo `uv` no primeiro uso. Memória: 16 GB.
 
 Testada no Fedora 45, sem placa de vídeo dedicada. Os detalhes, a verificação e os problemas comuns estão na [seção 23 da documentação](docs/DOCUMENTACAO.md#23-instalação-e-bibliotecas).
 
@@ -158,7 +203,7 @@ mkdir -p modelos
 curl -fL -o modelos/face_detection_yunet_2023mar.onnx https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx
 ```
 
-**5. Modelos da `dharma-legendas`.** Pule se for usar só os cortes. Baixa cerca de 11 GB, confere os arquivos principais e cria o ambiente `.venv-qwen`. Se for interrompido, rode de novo: ele continua de onde parou.
+**5. Modelos de tradução**, usados pelas legendas e pelos livros. Pule se for usar só os cortes. Baixa cerca de 11 GB, confere os arquivos principais e cria o ambiente `.venv-qwen`. Se for interrompido, rode de novo: ele continua de onde parou.
 
 ```bash
 .venv/bin/python .claude/skills/dharma-legendas/scripts/instalar_modelos.py
@@ -180,7 +225,10 @@ O modelo do Whisper é baixado sozinho no primeiro uso. O `yt-dlp` e o OCR tamb�
 | Transcrição em mandarim | Qwen3-ASR 1.7B, no llama.cpp; Whisper como reserva | legendas |
 | Tempo das palavras em mandarim | Qwen3-ForcedAligner 0.6B, com PyTorch e qwen-asr | legendas |
 | Leitura da legenda chinesa | RapidOCR | legendas |
-| Tradução | Qwen3.5 9B, no llama.cpp | legendas |
+| Leitura e réplica de livros | PyMuPDF e RapidOCR | livros |
+| Diagramação de livros | Typst, EB Garamond e Noto Serif TC | livros |
+| Revisão de livros | Claude Sonnet, pelo agente `revisor-livro` | livros |
+| Tradução | Qwen3.5 9B, no llama.cpp | legendas e livros |
 | Revisão | Claude Sonnet, pelo agente `revisor-dharma` | legendas |
 | Download do YouTube | yt-dlp, com Node.js | legendas |
 | Detecção de rosto | YuNet, no OpenCV | as duas |
@@ -202,14 +250,14 @@ Guia completo: [gravacao.md](.claude/skills/dharma-cortes/references/gravacao.md
 
 ## Regras do conteúdo
 
-- Os ensinamentos são do mestre Renshan (仁山法师).
+- Nos vídeos, os ensinamentos são do mestre Renshan (仁山法师). Nos livros, o ensinamento é atribuído ao autor que o próprio livro informa.
 - Nos cortes do Zoom, quem fala é um aprendiz dele, e as falas não são atribuídas ao mestre. Nos vídeos do canal [@MasterRenshan](https://www.youtube.com/@MasterRenshan), quem fala é o próprio mestre.
 - Nos cortes: sem recitação, sem voz ou imagem de participantes e sem link de convite nos posts.
 - Citações duvidosas são sinalizadas, nunca inventadas.
 
 ## Situação
 
-| Item | Situação em 2026-12-28 |
+| Item | Situação em 2026-12-31 |
 |---|---|
 | Cortes: webcam em português | Testado |
 | Cortes: galeria do Zoom simulada | Testado |
@@ -217,6 +265,11 @@ Guia completo: [gravacao.md](.claude/skills/dharma-cortes/references/gravacao.md
 | Legendas: trecho de 10 minutos, do vídeo à legenda montada | Testado |
 | Legendas: aula de 1 hora com o fluxo atual | Em teste |
 | Legendas: revisão com o Claude Sonnet | Ainda não testada |
+| Livros: mandarim escaneado, 232 páginas, com revisão | Testado com os scripts que deram origem à skill |
+| Livros: scripts da skill em mandarim | Leitura de 20 páginas e montagem do PDF testadas |
+| Livros: inglês, leitura e réplica do PDF | Testado em 21 livros |
+| Livros: inglês, tradução de livros inteiros | Doze livros prontos; outros 9 em andamento |
+| Livros: revisão pela skill | Testada em doze livros em inglês |
 | Processamento só com CPU | Testado |
 | Placa NVIDIA | Ainda não testado |
 
@@ -226,4 +279,4 @@ Os cortes de teste ficam na pasta local `exemplo/`, fora do repositório. Foram 
 
 ## Licença
 
-O código e a documentação usam a [GNU GPL v3](LICENSE). Os modelos e bibliotecas têm licenças próprias, listadas na documentação. Vídeos, transcrições, cortes e legendas não fazem parte do repositório.
+O código e a documentação usam a [GNU GPL v3](LICENSE). Os modelos e bibliotecas têm licenças próprias, listadas na documentação. Vídeos, transcrições, cortes, legendas, livros e traduções não fazem parte do repositório.

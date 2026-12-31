@@ -1,6 +1,6 @@
 # Documentação do Dharmaedit
 
-Atualizada em 2026-12-28. Este documento serve a pessoas e a agentes de IA. Para começar a usar, leia o [README](../README.md).
+Atualizada em 2026-12-31. Este documento serve a pessoas e a agentes de IA. Para começar a usar, leia o [README](../README.md).
 
 ## Índice
 
@@ -27,12 +27,13 @@ Atualizada em 2026-12-28. Este documento serve a pessoas e a agentes de IA. Para
 21. [Glossário](#21-glossário)
 22. [Legendas de vídeos em mandarim](#22-legendas-de-vídeos-em-mandarim)
 23. [Instalação e bibliotecas](#23-instalação-e-bibliotecas)
+24. [Tradução de livros](#24-tradução-de-livros)
 
-As seções 1 a 3 e 23 valem para as duas skills. As seções 4 a 21 tratam da `dharma-cortes`, salvo indicação. A `dharma-legendas` está na seção 22.
+As seções 1 a 3 e 23 valem para as duas skills. As seções 4 a 21 tratam da `dharma-cortes`, salvo indicação. A `dharma-legendas` está na seção 22 e a `dharma-livros`, na 24.
 
 ## 1. Resumo
 
-O projeto tem duas skills do Claude Code. O objetivo geral é o mesmo, difundir o Dharma em português e aproximar pessoas do nianfo, mas cada uma resolve um problema diferente.
+O projeto tem três skills do Claude Code, com o mesmo objetivo: difundir o Dharma em português e aproximar pessoas do nianfo. A tabela compara as duas de vídeo; a `dharma-livros`, de livros em PDF, está na seção 24.
 
 | Campo | `dharma-cortes` | `dharma-legendas` |
 |---|---|---|
@@ -81,6 +82,7 @@ Princípio central: **alcance serve ao Dharma**. Um corte popular que distorce o
 3. Fazer commit e push somente quando o usuário pedir.
 4. Não sobrescrever cortes prontos sem intenção: usar `--refazer`.
 5. Não renderizar antes de o usuário aprovar a lista de cortes ou, nas legendas, a prévia.
+6. Nos livros, não iniciar a revisão com o Claude sem o usuário pedir.
 
 **Ordem em caso de conflito:** pedido atual do usuário; fidelidade ao Dharma e consentimento; `aprendizados.md`; demais referências.
 
@@ -96,11 +98,13 @@ dharmaedit/
 ├── .venv/                            ambiente Python, fora do git
 ├── .venv-qwen/                       ambiente do alinhador do Qwen, fora do git
 ├── videos/                           vídeos baixados e legendas, fora do git
+├── livros/                           PDFs e traduções, fora do git
 └── .claude/
-    ├── agents/                       revisor-dharma
+    ├── agents/                       revisor-dharma e revisor-livro
     └── skills/
         ├── dharma-cortes/            cortes verticais do Zoom
-        └── dharma-legendas/          legendas de vídeos em mandarim
+        ├── dharma-legendas/          legendas de vídeos em mandarim
+        └── dharma-livros/            tradução de livros em PDF
 ```
 
 Cada skill tem `SKILL.md` (instruções), `references/` (conhecimento) e `scripts/` (processamento). As tabelas abaixo são da `dharma-cortes`.
@@ -653,3 +657,138 @@ O esperado: o filtro `ass` aparece; há pelo menos um codificador; a fonte respo
 ### Remover
 
 Apagar `.venv/`, `.venv-qwen/` e `modelos/` libera todo o espaço da instalação. Os vídeos ficam em `videos/` e nas pastas `*_cortes/` e `*-edicao/`.
+
+## 24. Tradução de livros
+
+A skill `dharma-livros` traduz PDFs do inglês ou do mandarim. As instruções que o agente segue estão no [SKILL.md](../.claude/skills/dharma-livros/SKILL.md). Esta seção explica o funcionamento.
+
+### Fluxo
+
+| Etapa | O que acontece | Quem faz |
+|---|---|---|
+| 1. Inspecionar | Idioma, fontes e qualidade do texto; preenche `livro.json` | `inspecionar.py` e agente |
+| 2. Ler | Parágrafos, com posição e estilo | `ler_en.py` ou `ler_zh.py` |
+| 3. Rascunhar | Um parágrafo por vez, com glossário | `traduzir.py` (Qwen3.5 9B) |
+| 4. Conferir | Sobras, etiquetas, números e blocos vazios | `conferir.py` |
+| 5. Montar | PDF e Markdown de rascunho | `pdf_en.py` ou `pdf_zh.py`, `montar_md.py` |
+| 6. Parar | Informa tempo e custo da revisão | agente |
+| 7. Revisar, a pedido | Um revisor por lote, só com o que muda | `lotes.py` e agente `revisor-livro` |
+| 8. Ajustar e montar | Uniformiza termos, confere páginas e lista dúvidas | agente |
+
+### Rodar os scripts à mão
+
+A partir da raiz do projeto:
+
+```bash
+S=.claude/skills/dharma-livros/scripts
+U="uv run --no-project --python 3.12 --with pymupdf --with rapidocr --with onnxruntime --with opencv-python-headless --with opencc-python-reimplemented --with typst --with pyphen --with fonttools python"
+$U $S/inspecionar.py livros/x/x.pdf
+$U $S/ler_en.py livros/x/x.pdf
+$U $S/traduzir.py livros/x/x.pdf
+$U $S/conferir.py livros/x/x.pdf
+$U $S/montar_md.py livros/x/x.pdf
+$U $S/pdf_en.py livros/x/x.pdf
+$U $S/fila.py livros --estado
+```
+
+### Scripts
+
+| Script | Função |
+|---|---|
+| `inspecionar.py` | Idioma, fontes e qualidade do texto; cria `livro.json` |
+| `livro.py` | Caminhos, leitura dos dados e aplicação de revisão e ajustes |
+| `ler_zh.py`, `colunas.py` | Mandarim: OCR ou cópia, colunas verticais, notas em linha dupla e bordas |
+| `ler_en.py` | Inglês: OCR ou cópia, com posição, fonte, cor, itálico, sublinhado e nota |
+| `traduzir.py` | Rascunho com o Qwen |
+| `fila.py` | Vários livros em sequência, do menor para o maior |
+| `lotes.py` | Divide para o revisor e estima os tokens |
+| `conferir.py`, `montagem.py` | Valida a revisão e procura defeitos |
+| `aspas.py`, `pali.py` | Aspas curvas; grafia de páli em fontes antigas |
+| `montar_md.py` | Markdown em português e bilíngue |
+| `pdf_zh.py`, `assets/modelo-zh.typ` | Livro diagramado em Typst |
+| `pdf_en.py`, `fontes.py` | Réplica do PDF em inglês |
+
+### Copiar o texto ou usar OCR
+
+| Situação do PDF | Escolha automática |
+|---|---|
+| Sem texto | OCR |
+| Texto corrompido: poucas palavras comuns ou muitos códigos privados | OCR |
+| Texto bom | Copia os caracteres |
+| Página escaneada com texto invisível | Copia e avisa: o OCR antigo pode ter erros |
+
+`--leitura texto` e `--leitura ocr` forçam a escolha. Algumas letras decorativas vêm com código privado. O `inspecionar.py` mostra o contexto delas, e o campo `letras` do `livro.json` as corrige.
+
+### Arquivos em `.trabalho/`
+
+| Arquivo | Conteúdo |
+|---|---|
+| `livro.json` | Título, autor, contexto e opções |
+| `blocos.json` | Parágrafos do original; em inglês, com posição e estilo |
+| `fixos.json` | Números e outros textos que não mudam |
+| `traducoes.json` | Traduções já feitas, pelo texto do original |
+| `rascunho.json` | Blocos com a tradução |
+| `lotes/`, `revisao/` | Entrada e saída do revisor |
+| `ajustes.json` | Correções finais, por cima da revisão |
+
+A memória de tradução usa o texto do original como chave. Por isso, reler o livro com outra opção só exige traduzir o que mudou.
+
+A ordem de aplicação é: rascunho, revisão, crédito da tradução para o inglês e ajustes. Uma correção pedida depois vai em `ajustes.json`:
+
+```json
+{"pt": {"12": "texto final do bloco"},
+ "tipo": {"30": "secao"},
+ "notas": {"57": ["trecho exato", "Nota desta edição: ..."]},
+ "global": [["termo antigo", "termo novo"]]}
+```
+
+O nome do PDF é o `titulo_pt`, sem o subtítulo.
+
+### Como a réplica é feita
+
+1. O texto em inglês é retirado da página. Imagens e desenhos ficam.
+2. Parágrafos vizinhos do mesmo estilo formam uma região, que pode crescer até o próximo elemento.
+3. O tamanho do corpo é calculado para o livro todo, com mínimo de 86%.
+4. Parágrafos que atravessam páginas são divididos onde a página acaba.
+5. O texto entra com o alinhamento, o recuo, a entrelinha e a cor do original, e com hifenização em português.
+6. Sumário, links e marcadores são refeitos. Marcadores sem título correspondente são preenchidos em `marcadores`, no `livro.json`.
+
+### Convenções de tradução
+
+Decisões tomadas na revisão dos primeiros livros. Elas entram nas regras de cada revisor; a lista completa está em [licoes.md](../.claude/skills/dharma-livros/references/licoes.md).
+
+| Assunto | Regra |
+|---|---|
+| Obras citadas | Título em português só com edição gratuita de instituição ou grupo de tradutores; senão, em inglês |
+| Crédito | Livro em inglês que já é tradução informa a língua de origem |
+| World-Honored One, 世尊 | Tathagata |
+| Estágios do Bodhisattva | "Nível", e não "morada" |
+| Guanyin, Avalokiteshvara | Feminino |
+| Preceitos | "Praticar" |
+| Monja budista | "Monja", e não "freira" |
+| Erro de fato no original | O texto fica, com nota de rodapé desta edição |
+
+### Problemas conhecidos
+
+| Sintoma | O que fazer |
+|---|---|
+| Chamadas de nota pequenas quebram ou sobrepõem o parágrafo | Juntar os blocos no `rascunho.json`, com `<sup>` no texto e a chamada em `apagar` |
+| Mandarim lido junto com o parágrafo em inglês | Separar o bloco, deixando só as linhas em inglês |
+| Caractere invisível do original aparece em preto | Conferir o sumário e corrigir o bloco |
+| Trecho abaixo de 80% do tamanho | Encurtar a tradução em `ajustes.json` |
+| Falta de memória ao abrir o tradutor | Fechar outros programas; o Qwen usa perto de 9 GB |
+
+### Limites
+
+- Texto dentro de imagem, como em capas, continua em inglês.
+- Tabelas podem perder o alinhamento.
+- No OCR, negrito e itálico não são reconhecidos, e palavras podem sair grudadas.
+- Texto girado fica como no original.
+- Só fontes TrueType do sistema são usadas: a P052, de outro formato, saiu com letras trocadas no teste.
+- O rascunho sem revisão tem erros de sentido. Não publicar sem revisar.
+
+### Testes até 2026-12-31
+
+- Mandarim: livro escaneado de 232 páginas traduzido e revisado; 20 páginas relidas com os scripts da skill ficaram 99% iguais ao texto entregue.
+- Inglês: 21 livros da biblioteca pure-land-buddhism.com lidos, somando 4,6 milhões de caracteres, dois deles por OCR; doze prontos, com revisão.
+- Qwen em inglês: 6,8 tokens por segundo em um processador de 12 núcleos.
